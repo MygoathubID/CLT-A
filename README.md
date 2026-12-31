@@ -10,6 +10,8 @@
 
 > **안내:** 1602A 캐릭터 LCD 특성상(내장 영문 폰트 ROM) 기기 화면의 모든 메뉴·안내 문구는 **영어**로만 표시됩니다.
 
+> **업그레이드:** 집에 남는 16핀 1602A LCD가 하나 더 있다면 듀얼 스크린 버전인 [**CLT/A-DS 에디션**](https://github.com/MygoathubID/CLT-A-DS)으로 업그레이드해 보세요!
+
 **외부 라이브러리 0개**로 동작하는 **Arduino Uno R3**용 경량 커맨드 라인 쉘 및 4종 레트로 게임팩입니다. PCF8574 I2C LCD 드라이버, DS1302 RTC 드라이버, 4x4 매트릭스 키패드 스캐너가 모두 내장되어 있습니다.
 
 ### 주요 기능
@@ -41,6 +43,8 @@
 ---
 
 ## English
+
+> **Upgrade:** Have a spare 16-pin 1602A LCD lying around? Upgrade to the dual-screen [**CLT/A-DS Edition**](https://github.com/MygoathubID/CLT-A-DS)!
 
 A lightweight, standalone command-line shell and 4-in-1 retro game pack for **Arduino Uno R3** with **zero external library dependencies** (built-in PCF8574 I2C LCD driver, DS1302 RTC driver, and 4x4 matrix keypad scanner).
 
@@ -77,6 +81,8 @@ Code and documentation: **Bulgogi-Pizza (Pickle AI)** · Hardware design and tes
 
 > **说明：** 由于 1602A 字符型 LCD 的硬件限制（仅内置英文字库 ROM），设备屏幕上的所有菜单与提示信息均**仅以英文显示**。
 
+> **升级：** 如果家里有多余的 16 针 1602A LCD，可以升级到双屏版本 [**CLT/A-DS 版**](https://github.com/MygoathubID/CLT-A-DS)！
+
 **CLT/A** 是一款适用于 **Arduino Uno R3** 的轻量级独立命令行 Shell 与 4 合 1 复古游戏包，**零外部库依赖**（内置 PCF8574 I2C LCD 驱动、DS1302 RTC 驱动及 4x4 矩阵键盘扫描）。
 
 ### 主要特性
@@ -111,6 +117,8 @@ Code and documentation: **Bulgogi-Pizza (Pickle AI)** · Hardware design and tes
 
 > **注意：** 1602A キャラクタ LCD の仕様上（内蔵フォント ROM が英数字のみ）、画面上のメニュー・案内はすべて**英語のみ**で表示されます。
 
+> **アップグレード：** 余っている 16ピン 1602A LCD があれば、デュアル画面版の [**CLT/A-DS エディション**](https://github.com/MygoathubID/CLT-A-DS)にアップグレードしてみてください！
+
 **CLT/A** は、**外部ライブラリ不要**で動作する **Arduino Uno R3** 向けの軽量スタンドアロン CLI シェル＆4種レトロゲームパックです（PCF8574 I2C LCD ドライバ・DS1302 RTC ドライバ・4x4 マトリクスキーパッドを内蔵）。
 
 ### 主な機能
@@ -144,6 +152,8 @@ Code and documentation: **Bulgogi-Pizza (Pickle AI)** · Hardware design and tes
 ## Français
 
 > **Remarque :** En raison des limitations matérielles de l'écran LCD alphanumérique 1602A (ROM de polices latines uniquement), tous les menus et messages à l'écran sont affichés **en anglais uniquement**.
+
+> **Mise à niveau :** Vous avez un écran LCD 1602A 16 broches en trop ? Passez à la version double écran [**Édition CLT/A-DS**](https://github.com/MygoathubID/CLT-A-DS) !
 
 **CLT/A** est un interpréteur de commandes (CLI) léger et autonome accompagné de 4 mini-jeux rétro pour **Arduino Uno R3**, **sans aucune bibliothèque externe** (pilotes PCF8574 I2C LCD, DS1302 RTC et clavier matriciel 4x4 intégrés).
 
