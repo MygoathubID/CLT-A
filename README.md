@@ -1,8 +1,42 @@
 # CLT/A — Command Line Tool for Arduino (Single-Screen Edition)
 
-**Languages:** [English](#english) · [한국어](#한국어) · [中文](#中文) · [日本語](#日本語) · [Français](#français)
+**Languages:** [한국어](#한국어) · [English](#english) · [中文](#中文) · [日本語](#日本語) · [Français](#français)
 
 > **Arduino IDE note:** Arduino IDE requires the sketch folder name to match the main `.ino` file name (`clta`). Clone or download this repository into a folder named **`clta`**, then open `clta/clta.ino`. Keep `games.h` and `games.cpp` in the same folder (the game pack implementation lives in `games.cpp`).
+
+---
+
+## 한국어
+
+> **안내:** 1602A 캐릭터 LCD 특성상(내장 영문 폰트 ROM) 기기 화면의 모든 메뉴·안내 문구는 **영어**로만 표시됩니다.
+
+**외부 라이브러리 0개**로 동작하는 **Arduino Uno R3**용 경량 커맨드 라인 쉘 및 4종 레트로 게임팩입니다. PCF8574 I2C LCD 드라이버, DS1302 RTC 드라이버, 4x4 매트릭스 키패드 스캐너가 모두 내장되어 있습니다.
+
+### 주요 기능
+- 1602A I2C LCD 자동 감지 (`0x27` / `0x3F`)
+- DS1302 실시간 시계 및 **배터리 방전 감지 스크롤 경고** (`Warning!` / `The CMOS Battery is dead.`)
+- 피쳐폰 멀티탭 방식 4x4 키패드 입력 + 시리얼 모니터(115200 baud)
+
+### 배선
+
+| 모듈 | 핀 | Arduino Uno R3 |
+| --- | --- | --- |
+| 1602A I2C LCD | GND / VCC / SDA / SCL | GND / 5V / A4 / A5 |
+| DS1302 RTC | VCC / GND / RST / DAT / CLK | 5V / GND / D3 / D4 / D5 |
+| 4x4 키패드 | C4 / C3 / C2 / C1 | D13 / D12 / D11 / D10 |
+| 4x4 키패드 | R1 / R2 / R3 / R4 | D9 / D8 / D7 / D6 |
+
+### 명령어
+- `VER`, `HELP`, `DIR`, `TYPE`, `MEM`, `ECHO <메시지>`, `CLS`, `CMOS` (`BIOS`), `SHUTDOWN`
+- `DATE`, `TIME`, `SETDATE YYYY-MM-DD [HH:MM:SS]`, `SETTIME HH:MM[:SS]`, `RTCFIX <초>`, `RTCMON ON|OFF`
+- **게임:** `DINO`, `RACE`, `REACT`, `GUESS`
+
+### 참고
+- 부팅 시 DS1302 시계가 유실됐다고 판단되면 LCD에 `Warning!`과 함께 `The CMOS Battery is dead.`가 스크롤되고, 컴파일 시각으로 시간을 복구합니다.
+- 화면의 키 안내는 실제 키패드 번호 `S1`~`S16` 기준입니다 (예: `S6` = 위/점프, `S10` = 아래, `S12` = 종료/CLS, `S15` = Enter, `S16` = 확인/다음).
+
+### 만든 사람들
+코드와 문서: **Bulgogi-Pizza (Pickle AI)** · 하드웨어 설계 및 테스트: **LeeTS_GH** (하드웨어 테스터).
 
 ---
 
@@ -39,39 +73,9 @@ Code and documentation: **Bulgogi-Pizza (Pickle AI)** · Hardware design and tes
 
 ---
 
-## 한국어
-
-**외부 라이브러리 0개**로 동작하는 **Arduino Uno R3**용 경량 커맨드 라인 쉘 및 4종 레트로 게임팩입니다. PCF8574 I2C LCD 드라이버, DS1302 RTC 드라이버, 4x4 매트릭스 키패드 스캐너가 모두 내장되어 있습니다.
-
-### 주요 기능
-- 1602A I2C LCD 자동 감지 (`0x27` / `0x3F`)
-- DS1302 실시간 시계 및 **배터리 방전 감지 스크롤 경고** (`Warning!` / `The CMOS Battery is dead.`)
-- 피쳐폰 멀티탭 방식 4x4 키패드 입력 + 시리얼 모니터(115200 baud)
-
-### 배선
-
-| 모듈 | 핀 | Arduino Uno R3 |
-| --- | --- | --- |
-| 1602A I2C LCD | GND / VCC / SDA / SCL | GND / 5V / A4 / A5 |
-| DS1302 RTC | VCC / GND / RST / DAT / CLK | 5V / GND / D3 / D4 / D5 |
-| 4x4 키패드 | C4 / C3 / C2 / C1 | D13 / D12 / D11 / D10 |
-| 4x4 키패드 | R1 / R2 / R3 / R4 | D9 / D8 / D7 / D6 |
-
-### 명령어
-- `VER`, `HELP`, `DIR`, `TYPE`, `MEM`, `ECHO <메시지>`, `CLS`, `CMOS` (`BIOS`), `SHUTDOWN`
-- `DATE`, `TIME`, `SETDATE YYYY-MM-DD [HH:MM:SS]`, `SETTIME HH:MM[:SS]`, `RTCFIX <초>`, `RTCMON ON|OFF`
-- **게임:** `DINO`, `RACE`, `REACT`, `GUESS`
-
-### 참고
-- 부팅 시 DS1302 시계가 유실됐다고 판단되면 LCD에 `Warning!`과 함께 `The CMOS Battery is dead.`가 스크롤되고, 컴파일 시각으로 시간을 복구합니다.
-- 화면의 키 안내는 실제 키패드 번호 `S1`~`S16` 기준입니다 (예: `S6` = 위/점프, `S10` = 아래, `S12` = 종료/CLS, `S15` = Enter, `S16` = 확인/다음).
-
-### 만든 사람들
-코드와 문서: **Bulgogi-Pizza (Pickle AI)** · 하드웨어 설계 및 테스트: **LeeTS_GH** (하드웨어 테스터).
-
----
-
 ## 中文
+
+> **说明：** 由于 1602A 字符型 LCD 的硬件限制（仅内置英文字库 ROM），设备屏幕上的所有菜单与提示信息均**仅以英文显示**。
 
 **CLT/A** 是一款适用于 **Arduino Uno R3** 的轻量级独立命令行 Shell 与 4 合 1 复古游戏包，**零外部库依赖**（内置 PCF8574 I2C LCD 驱动、DS1302 RTC 驱动及 4x4 矩阵键盘扫描）。
 
@@ -105,6 +109,8 @@ Code and documentation: **Bulgogi-Pizza (Pickle AI)** · Hardware design and tes
 
 ## 日本語
 
+> **注意：** 1602A キャラクタ LCD の仕様上（内蔵フォント ROM が英数字のみ）、画面上のメニュー・案内はすべて**英語のみ**で表示されます。
+
 **CLT/A** は、**外部ライブラリ不要**で動作する **Arduino Uno R3** 向けの軽量スタンドアロン CLI シェル＆4種レトロゲームパックです（PCF8574 I2C LCD ドライバ・DS1302 RTC ドライバ・4x4 マトリクスキーパッドを内蔵）。
 
 ### 主な機能
@@ -136,6 +142,8 @@ Code and documentation: **Bulgogi-Pizza (Pickle AI)** · Hardware design and tes
 ---
 
 ## Français
+
+> **Remarque :** En raison des limitations matérielles de l'écran LCD alphanumérique 1602A (ROM de polices latines uniquement), tous les menus et messages à l'écran sont affichés **en anglais uniquement**.
 
 **CLT/A** est un interpréteur de commandes (CLI) léger et autonome accompagné de 4 mini-jeux rétro pour **Arduino Uno R3**, **sans aucune bibliothèque externe** (pilotes PCF8574 I2C LCD, DS1302 RTC et clavier matriciel 4x4 intégrés).
 
