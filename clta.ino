@@ -845,9 +845,10 @@ void updateIdleClock() {
   char t[17], b[17];
   if (rtcFallbackActive) {
     // DS1302 dropped out after a valid sync: the bottom line keeps ticking
-    // from millis(), and the DATE cell cycles every 3.5 s like the boot banner.
+    // from millis(), and the top line cycles CMOS DEAD / CHK LINE / CHK BTR
+    // every 3.5 s without MM/DD.
     switch (cmosErrIdx()) {
-      case 0:  snprintf_P(t, sizeof(t), PSTR("CLT/A 1.0  %02u/%02u"), rtcMonth, rtcDay); break;
+      case 0:  snprintf_P(t, sizeof(t), PSTR("CLT/A  CMOS DEAD")); break;
       case 1:  snprintf_P(t, sizeof(t), PSTR("CLT/A   CHK LINE")); break;
       default: snprintf_P(t, sizeof(t), PSTR("CLT/A    CHK BTR")); break;
     }
