@@ -2,7 +2,7 @@
 
 **Languages:** [English](#english) · [한국어](#한국어) · [中文](#中文) · [日本語](#日本語) · [Français](#français)
 
-> **Arduino IDE note:** Arduino IDE requires the sketch folder name to match the main `.ino` file name (`clta`). Clone or download this repository into a folder named **`clta`**, then open `clta/clta.ino`. Keep `games.h` in the same folder.
+> **Arduino IDE note:** Arduino IDE requires the sketch folder name to match the main `.ino` file name (`clta`). Clone or download this repository into a folder named **`clta`**, then open `clta/clta.ino`. Keep `games.h` and `games.cpp` in the same folder (the game pack implementation lives in `games.cpp`).
 
 ---
 
