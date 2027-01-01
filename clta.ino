@@ -1,16 +1,22 @@
 /*
  * =========================================================================
- *  CLT/A — Command Line Tool for Arduino (v1.0)
+ *  CLT/A — Command Line Tool for Arduino (v1.1, DS1302 edition)
  *  Standalone CLI Shell & 4-in-1 Retro Game Pack for Arduino Uno R3
- *  (Arduino Uno R3 + 1602A I2C LCD + DS1302 RTC + 4x4 Keypad)
+ *  (Arduino Uno R3 + 1602A I2C LCD + DS1302 RTC + 4x4 Keypad + RGB LED)
  * =========================================================================
  *  - Zero external LCD library required (direct PCF8574 over Wire.h)
- *  - Auto-detects I2C address: 0x27 / 0x3F
+ *  - Auto-detects I2C address: 0x27 / 0x3F, re-probed every 250 ms
  *  - Built-in DS1302 RTC driver (RST=D3, DAT=D4, CLK=D5)
+ *    (DS3231 I2C edition: see the ds3231/ folder in this repository)
+ *  - RGB status LED module: A0=R, A1=G, A2=B (common cathode, GND->GND)
+ *      RED blink = LCD missing | BLUE = CMOS menu | MAGENTA = game |
+ *      YELLOW blink = RTC/CMOS lost | GREEN = normal
  *  - Built-in 4x4 matrix keypad (C4~C1=D13..D10, R1~R4=D9..D6)
  *  - Games live in games.h / games.cpp: DINO · RACE · REACT · GUESS
  *  - No String class anywhere: every text buffer is a fixed char array
  *    (input line = char[41] -> 40 chars + NUL, LCD lines = char[17])
+ *  - SLEEP / DARK / DIM turn the backlight + RGB LED off temporarily,
+ *    WAKE / LIGHT turn them back on, LED ON|OFF switches only the RGB LED.
  *  - SHUTDOWN switches the backlight off temporarily (CMOS RAM untouched);
  *    restart with the hardware RESET button or by cycling power.
  *
@@ -112,12 +118,42 @@ void lcdSetCursor(uint8_t col, uint8_t row) {
   lcdCommand(0x80 | (col + rowOffsets[row & 1]));
 }
 
+// RGB Status LED module (common-cathode, built-in resistors: GND->GND)
+#define LED_R_PIN A0
+#define LED_G_PIN A1
+#define LED_B_PIN A2
+
+bool lcdPresent = false;
+bool tempDarkMode = false;       // temporary backlight + LED off (SLEEP/DARK)
+bool tempLedEnabled = true;      // temporary RGB LED enable (LED ON/OFF)
+unsigned long lastLedMs = 0;
+bool ledBlinkOn = true;
+
+void statusLedInit() {
+  pinMode(LED_R_PIN, OUTPUT);
+  pinMode(LED_G_PIN, OUTPUT);
+  pinMode(LED_B_PIN, OUTPUT);
+  digitalWrite(LED_R_PIN, LOW);
+  digitalWrite(LED_G_PIN, LOW);
+  digitalWrite(LED_B_PIN, LOW);
+}
+
+void setLedRgb(bool r, bool g, bool b) {
+  digitalWrite(LED_R_PIN, r ? HIGH : LOW);
+  digitalWrite(LED_G_PIN, g ? HIGH : LOW);
+  digitalWrite(LED_B_PIN, b ? HIGH : LOW);
+}
+
 uint8_t lcdDetectAddress() {
   uint8_t candidates[2] = { 0x27, 0x3F };
   for (uint8_t i = 0; i < 2; i++) {
     Wire.beginTransmission(candidates[i]);
-    if (Wire.endTransmission() == 0) return candidates[i];
+    if (Wire.endTransmission() == 0) {
+      lcdPresent = true;
+      return candidates[i];
+    }
   }
+  lcdPresent = false;
   return 0x27;
 }
 
@@ -730,6 +766,13 @@ void cmosCommitTimeInput() {
   if (cmosLen == 0) return;
   rtcReadNow();
   int y = rtcYear, mo = rtcMonth, d = rtcDay, h = rtcHour, mi = rtcMin, s = rtcSec;
+  if (y < 2025 || y > 2099) y = 2027;
+  if (mo < 1 || mo > 12) mo = 1;
+  if (d < 1 || d > 31) d = 1;
+  if (h < 0 || h > 23) h = 0;
+  if (mi < 0 || mi > 59) mi = 0;
+  if (s < 0 || s > 59) s = 0;
+  bool changed = false;
   if (cmosCursor == 4) {
     // Accepts YYYYMMDD (8 digits) or YYMMDD (6 digits)
     if (cmosLen == 8) {
@@ -741,9 +784,7 @@ void cmosCommitTimeInput() {
       mo = (cmosBuf[2]-'0')*10 + (cmosBuf[3]-'0');
       d  = (cmosBuf[4]-'0')*10 + (cmosBuf[5]-'0');
     }
-    if (y >= 2025 && y <= 2099 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-      if (rtcSetTime((uint16_t)y, (uint8_t)mo, (uint8_t)d, (uint8_t)h, (uint8_t)mi, (uint8_t)s)) swSyncFromCurrent();
-    }
+    if (y >= 2025 && y <= 2099 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) changed = true;
   } else if (cmosCursor == 5) {
     // Accepts HHMMSS (6 digits) or HHMM (4 digits, sec=0)
     if (cmosLen == 6) {
@@ -755,9 +796,15 @@ void cmosCommitTimeInput() {
       mi = (cmosBuf[2]-'0')*10 + (cmosBuf[3]-'0');
       s  = 0;
     }
-    if (h >= 0 && h <= 23 && mi >= 0 && mi <= 59 && s >= 0 && s <= 59) {
-      if (rtcSetTime((uint16_t)y, (uint8_t)mo, (uint8_t)d, (uint8_t)h, (uint8_t)mi, (uint8_t)s)) swSyncFromCurrent();
-    }
+    if (h >= 0 && h <= 23 && mi >= 0 && mi <= 59 && s >= 0 && s <= 59) changed = true;
+  }
+  if (changed) {
+    rtcYear = (uint16_t)y; rtcMonth = (uint8_t)mo; rtcDay = (uint8_t)d;
+    rtcHour = (uint8_t)h;  rtcMin = (uint8_t)mi;   rtcSec = (uint8_t)s;
+    bool hwOk = rtcSetTime((uint16_t)y, (uint8_t)mo, (uint8_t)d, (uint8_t)h, (uint8_t)mi, (uint8_t)s);
+    // Always sync software millis() backup clock even when DS1302 is unplugged!
+    swSyncFromCurrent();
+    rtcFallbackActive = !hwOk;
   }
   cmosLen = 0; cmosBuf[0] = '\0';
 }
@@ -803,8 +850,8 @@ void commitTap() { lastKeyIdx = -1; tapStep = 0; }
 
 void showTypingLine() {
   char top[17], bot[17];
-  if (numericMode) snprintf_P(top, sizeof(top), PSTR("CLT/A 1.0 [123]"));
-  else             snprintf_P(top, sizeof(top), PSTR("CLT/A 1.0 [ABC]"));
+  if (numericMode) snprintf_P(top, sizeof(top), PSTR("CLT/A 1.1 [123]"));
+  else             snprintf_P(top, sizeof(top), PSTR("CLT/A 1.1 [ABC]"));
   // Fixed stack buffer — never fails under low SRAM (no String concat!)
   if (inputLen <= 11) {
     snprintf_P(bot, sizeof(bot), PSTR("CLTA>%s"), inputBuf);
@@ -856,10 +903,10 @@ void updateIdleClock() {
   } else if (!rtcTimeValid()) {
     char ebuf[10];
     strncpy_P(ebuf, (const char *)cmosErrMsg(), 9); ebuf[9] = '\0';
-    snprintf_P(t, sizeof(t), PSTR("CLT/A 1.0  --/--"));
+    snprintf_P(t, sizeof(t), PSTR("CLT/A 1.1  --/--"));
     snprintf_P(b, sizeof(b), PSTR("CLTA> %9s"), ebuf);
   } else {
-    snprintf_P(t, sizeof(t), PSTR("CLT/A 1.0  %02u/%02u"), rtcMonth, rtcDay);
+    snprintf_P(t, sizeof(t), PSTR("CLT/A 1.1  %02u/%02u"), rtcMonth, rtcDay);
     formatClockBottom(b, sizeof(b), rtcHour, rtcMin, rtcSec);
   }
   lcdShowLines(t, b);
@@ -899,8 +946,37 @@ void runCommand(const char *rawIn) {
   idleClockMode = false;
 
   if (strcmp_P(upper, PSTR("VER")) == 0) {
-    Serial.println(F("\r\nCLT/A 1.0 — Command Line Tool for Arduino (Uno R3)"));
-    lcdShowLinesPP(F("CLT/A Ver 1.0"), F("CmdLine Arduino!"));
+    Serial.println(F("\r\nCLT/A 1.1 (DS1302) — Command Line Tool for Arduino (Uno R3)"));
+    lcdShowLinesPP(F("CLT/A Ver 1.1"), F("CmdLine Arduino!"));
+  } else if (strcmp_P(upper, PSTR("DARK")) == 0 || strcmp_P(upper, PSTR("SLEEP")) == 0 || strcmp_P(upper, PSTR("DIM")) == 0) {
+    tempDarkMode = true;
+    lcdBacklightOn = false;
+    lcdExpanderWrite(0x00);
+    setLedRgb(false, false, false);
+    Serial.println(F("\r\n[SLEEP] Backlight & LED OFF (press any key or WAKE)"));
+    Serial.print(F("CLTA>"));
+    return;
+  } else if (strcmp_P(upper, PSTR("WAKE")) == 0 || strcmp_P(upper, PSTR("LIGHT")) == 0) {
+    tempDarkMode = false;
+    tempLedEnabled = true;
+    lcdBacklightOn = true;
+    lcdExpanderWrite(0x00);
+    updateStatusLed();
+    idleClockMode = true;
+    updateIdleClock();
+    Serial.println(F("\r\n[WAKE] Backlight & LED ON"));
+    Serial.print(F("CLTA>"));
+    return;
+  } else if (strcmp_P(upper, PSTR("LED OFF")) == 0) {
+    tempLedEnabled = false;
+    setLedRgb(false, false, false);
+    Serial.println(F("\r\n[LED] Temporarily OFF"));
+    lcdShowLinesPP(F("Status LED"), F("Temp: OFF"));
+  } else if (strcmp_P(upper, PSTR("LED ON")) == 0) {
+    tempLedEnabled = true;
+    updateStatusLed();
+    Serial.println(F("\r\n[LED] ON"));
+    lcdShowLinesPP(F("Status LED"), F("Temp: ON"));
   } else if (strcmp_P(upper, PSTR("CLS")) == 0) {
     Serial.println(F("\r\n\r\n"));
     idleClockMode = true;
@@ -909,6 +985,7 @@ void runCommand(const char *rawIn) {
     Serial.println(F("\r\nVER DIR TYPE MEM DATE TIME SETDATE SETTIME RTCFIX RTCMON CMOS SHUTDOWN ECHO CLS"));
     Serial.println(F("GAMES: DINO RACE REACT GUESS"));
     Serial.println(F("KEYS: S4=ABC/123 S8=DEL S12=CLS S15(#)=Enter S16=Confirm"));
+    Serial.println(F("PWR: SLEEP/DARK/DIM WAKE/LIGHT LED ON|OFF"));
     lcdShowLinesPP(F("CMOS SHUTDOWN"), F("DINO RACE REACT"));
   } else if (strcmp_P(upper, PSTR("CMOS")) == 0 || strcmp_P(upper, PSTR("BIOS")) == 0) {
     // Actual CMOS keys: items 1-4 = S6/S2 Up, S10/S16 Down, S15(#)/S4 Toggle, S12 Exit
@@ -1063,6 +1140,13 @@ void runCommand(const char *rawIn) {
 
 void handleKeypadKey(char k) {
   unsigned long now = millis();
+  if (tempDarkMode) {
+    tempDarkMode = false;
+    lcdBacklightOn = true;
+    lcdExpanderWrite(0x00);
+    updateStatusLed();
+    return;  // consume wake press without typing
+  }
   if (gameHandleKey(k)) return;
   if (cmosMenuMode) {
     // Digits 0-9 type directly into DATE (8 max) / TIME (6 max)
@@ -1191,11 +1275,16 @@ void handleKeypadKey(char k) {
 
 void setup() {
   Serial.begin(115200);
+  statusLedInit();
   rtcInit();
   keypadInit();
   lcdInit();
+  if (!lcdPresent) {
+    setLedRgb(true, false, false);
+    Serial.println(F("[ERR] I2C LCD not detected (0x27/0x3F) - RGB LED blinking RED"));
+  }
 
-  lcdShowLinesPP(F("Starting"), F("CLT/A 1.0..."));
+  lcdShowLinesPP(F("Starting"), F("CLT/A 1.1..."));
   delay(900);
 
   rtcReadNow();
@@ -1213,12 +1302,13 @@ void setup() {
 
   Serial.print(F("LCD I2C addr: 0x"));
   Serial.println(lcdAddr, HEX);
+  Serial.println(F("RTC: DS1302 (D3=RST, D4=DAT, D5=CLK)"));
   rtcReadNow();
   char bootRtc[32];
   snprintf_P(bootRtc, sizeof(bootRtc), PSTR("[RTC] %04u-%02u-%02u %02u:%02u:%02u"),
              rtcYear, rtcMonth, rtcDay, rtcHour, rtcMin, rtcSec);
   Serial.println(bootRtc);
-  Serial.println(F("CLT/A 1.0 Ready! (CMOS, SHUTDOWN, RTCMON ON/OFF)"));
+  Serial.println(F("CLT/A 1.1 Ready! (CMOS, SHUTDOWN, RTCMON ON/OFF)"));
   Serial.println(F("KEYS: S4=ABC/123 S8=DEL S12=CLS S15(#)=Enter S16=Confirm | HELP for all"));
   Serial.print(F("CLTA>"));
   if (cmosFlags & CMOS_FLAG_BOOT) {
@@ -1230,7 +1320,47 @@ void setup() {
   }
 }
 
+unsigned long lastLcdProbeMs = 0;
+
+void updateStatusLed() {
+  if (systemHalted) {
+    setLedRgb(false, false, false);
+    return;
+  }
+  unsigned long now = millis();
+  // Live I2C LCD probe every 250ms -> guaranteed RED alert within 400ms on hot-disconnect!
+  if (now - lastLcdProbeMs >= 250UL) {
+    lastLcdProbeMs = now;
+    Wire.beginTransmission(lcdAddr);
+    bool ok = (Wire.endTransmission() == 0);
+    if (!ok) {
+      lcdPresent = false;
+    } else if (!lcdPresent) {
+      lcdPresent = true;
+      lcdInit();
+    }
+  }
+  if (tempDarkMode || !tempLedEnabled) {
+    setLedRgb(false, false, false);
+    return;
+  }
+  if (!lcdPresent) {
+    if (now - lastLedMs >= 200UL) { lastLedMs = now; ledBlinkOn = !ledBlinkOn; }
+    setLedRgb(ledBlinkOn, false, false);            // RED fast blink: LCD missing/disconnected
+  } else if (cmosMenuMode) {
+    setLedRgb(false, false, true);                  // BLUE: CMOS setup menu (priority!)
+  } else if (activeGame != GAME_NONE) {
+    setLedRgb(true, false, true);                   // MAGENTA: Game running (priority!)
+  } else if (rtcFallbackActive || !rtcTimeValid()) {
+    if (now - lastLedMs >= 500UL) { lastLedMs = now; ledBlinkOn = !ledBlinkOn; }
+    setLedRgb(ledBlinkOn, ledBlinkOn, false);       // YELLOW blink: CMOS DEAD / DS1302 lost (idle)
+  } else {
+    setLedRgb(false, true, false);                  // GREEN: Normal ready
+  }
+}
+
 void loop() {
+  updateStatusLed();
   if (systemHalted) {
     shutdownTick();   // non-blocking marquee; restart only via RESET / power cycle
     return;
